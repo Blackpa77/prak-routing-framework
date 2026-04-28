@@ -1,41 +1,58 @@
+// Data statis (Tugas 1 & 2)
+const products = [
+  { id: 1, name: "Laptop" },
+  { id: 2, name: "Mouse" }
+];
+
+const users = [
+  { id: 123, name: "Budi Santoso" }
+];
 
 const server = Bun.serve({
-  port: 3000,
+  port: 3001, // Ubah port ke 3001 agar bisa jalan bareng Node.js (Tugas 4)
   fetch(request) {
-	// Membuat objek URL untuk memudahkan parsing
-	const url = new URL(request.url);
-	const path = url.pathname; // hanya path, tanpa query string
-	const method = request.method;
-	console.log(`[${new Date().toLocaleTimeString()}] ${method} ${path}`);
-	// Routing manual
-	if (path === '/' && method === 'GET') {
-	  return new Response('<h1>🏠 Halaman Utama (Bun)</h1><p>Selamat datang di server Bun + TypeScript!</p>', {
-		headers: { 'Content-Type': 'text/html' },
-	  });
-	} else if (path === '/about' && method === 'GET') {
-	  return new Response('<h1>📄 Tentang Kami (Bun)</h1><p>Routing manual dengan Bun sangat mudah!</p>', {
-		headers: { 'Content-Type': 'text/html' },
-	  });
-	} else if (path === '/api/users' && method === 'GET') {
-	  return new Response(JSON.stringify([
-		{ id: 1, name: 'Alice' },
-		{ id: 2, name: 'Bob' }
-	  ]), {
-		headers: { 'Content-Type': 'application/json' },
-	  });
-	} else if (path === '/api/users' && method === 'POST') {
-	  // Untuk POST, kita bisa membaca body jika diperlukan
-	  // Di sini kita hanya mengembalikan respons sukses
-	  return new Response(JSON.stringify({ message: 'User berhasil dibuat (Bun)' }), {
-		status: 201,
-		headers: { 'Content-Type': 'application/json' },
-	  });
-	} else {
-	  return new Response('<h1>❌ 404 - Halaman Tidak Ditemukan (Bun)</h1>', {
-		status: 404,
-		headers: { 'Content-Type': 'text/html' },
-	  });
-	}
-  },
+    const startTime = Date.now(); // Middleware: catat waktu mulai (Tugas 3)
+
+    const url = new URL(request.url);
+    const path = url.pathname;
+    const method = request.method;
+
+    let response: Response;
+
+    // Routing Halaman Utama
+    if (path === '/' && method === 'GET') {
+      response = new Response('<h1>Halaman Utama Bun</h1>', { headers: { 'Content-Type': 'text/html' } });
+    } 
+    // GET /products (Tugas 1)
+    else if (path === '/products' && method === 'GET') {
+      response = new Response(JSON.stringify(products), { headers: { 'Content-Type': 'application/json' } });
+    } 
+    // POST /products (Tugas 1)
+    else if (path === '/products' && method === 'POST') {
+      response = new Response(JSON.stringify({ message: "Produk berhasil ditambahkan (simulasi)" }), { status: 201, headers: { 'Content-Type': 'application/json' } });
+    } 
+    // GET /users/:id (Tugas 2)
+    else if (path.startsWith('/users/') && method === 'GET') {
+      const parts = path.split('/'); 
+      const id = parseInt(parts[2]);
+      const user = users.find(u => u.id === id);
+
+      if (user) {
+        response = new Response(JSON.stringify(user), { headers: { 'Content-Type': 'application/json' } });
+      } else {
+        response = new Response(JSON.stringify({ message: "User tidak ditemukan" }), { status: 404, headers: { 'Content-Type': 'application/json' } });
+      }
+    } 
+    else {
+      response = new Response('<h1>404 Halaman Tidak Ditemukan</h1>', { status: 404, headers: { 'Content-Type': 'text/html' } });
+    }
+
+    // Middleware: catat waktu selesai dan print log (Tugas 3)
+    const duration = Date.now() - startTime;
+    console.log(`[Bun] ${method} ${path} - ${duration}ms`);
+
+    return response;
+  }
 });
-console.log(`🚀 Server Bun berjalan di http://localhost:${server.port}`);
+
+console.log(`Server Bun berjalan di http://localhost:${server.port}`);
